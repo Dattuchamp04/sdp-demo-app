@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}SDP Console · Health{% endblock %}
+{% block body %}
+
+<div class="page-head">
+  <h1>Health</h1>
+  <p class="lede">What a monitor or CI job sees when it checks this service.</p>
+</div>
+
+<div class="grid k4">
+  <div class="card">
+    <div class="label">Service status</div>
+    <div class="value" style="color:var(--ok);font-size:24px">● operational</div>
+    <div class="sub">all checks passing</div>
+  </div>
+  <div class="card">
+    <div class="label">Uptime</div>
+    <div class="value" style="font-size:24px">{{ uptime }}</div>
+    <div class="sub">since the process started</div>
+  </div>
+  <div class="card">
+    <div class="label">Requests served</div>
+    <div class="value">{{ m.total_requests }}</div>
+    <div class="sub">{{ m.error_count }} error(s)</div>
+  </div>
+  <div class="card">
+    <div class="label">Error rate</div>
+    <div class="value">{{ m.error_rate }}<span class="unit">%</span></div>
+    <div class="sub">{{ 'healthy' if m.error_rate < 5 else 'above threshold' }}</div>
+    <div class="meter"><i style="width:{{ m.error_rate }}%"></i></div>
+  </div>
+</div>
+
+<div class="grid k2">
+  <div class="panel">
+    <h2>Runtime</h2>
+    <div class="hint">What this process is running on</div>
+    <table>
+      <tr><td>Python</td><td class="num">{{ runtime.python }}</td></tr>
+      <tr><td>Flask</td><td class="num">{{ runtime.flask }}</td></tr>
+      <tr><td>Platform</td><td class="num">{{ runtime.platform }}</td></tr>
+      <tr><td>Process ID</td><td class="num">{{ runtime.pid }}</td></tr>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Machine endpoint</h2>
+    <div class="hint">This page is for you. CI and uptime monitors read the JSON instead.</div>
+    <table>
+      <tr><td><code class="inline">GET /health</code></td><td class="num"><span class="pill s2">200</span></td></tr>
+    </table>
+    <p class="sub" style="margin-top:14px;font-size:12px;color:var(--dim)">
+      Returns <span class="mono">status</span> and <span class="mono">uptime_seconds</span>.
+      A monitor polls it every few seconds and alerts when it stops returning 200 —
+      which is why it stays small, fast and free of HTML.
+    </p>
+    <div class="cta" style="margin-top:16px">
+      <a class="btn" href="/health" target="_blank">View raw JSON</a>
+      <a class="btn" href="/api/metrics" target="_blank">Metrics JSON</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
