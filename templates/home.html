@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}SDP Console · Overview{% endblock %}
+{% block body %}
+
+<div class="hero">
+  <h1>SDP Console</h1>
+  <p>A Flask app that watches itself. It measures every request it serves and reads the
+     git history of the repository it is running from &mdash; so the numbers on these pages
+     change as you commit, branch and tag.</p>
+  <div class="cta">
+    <a class="btn primary" href="/git">Inspect the repository</a>
+    <a class="btn" href="/metrics">Watch live traffic</a>
+  </div>
+</div>
+
+<div class="grid k4">
+  <div class="card">
+    <div class="label">Commits</div>
+    <div class="value">{{ git.total_commits if git.available else '—' }}</div>
+    <div class="sub">{{ git.contributor_count if git.available else 0 }} contributor(s)</div>
+  </div>
+  <div class="card">
+    <div class="label">Current branch</div>
+    <div class="value" style="font-size:20px">{{ git.branch if git.available else '—' }}</div>
+    <div class="sub">HEAD at {{ git.head if git.available else '—' }}</div>
+  </div>
+  <div class="card">
+    <div class="label">Requests served</div>
+    <div class="value">{{ m.total_requests }}</div>
+    <div class="sub">{{ m.avg_ms }} ms average</div>
+  </div>
+  <div class="card">
+    <div class="label">Uncommitted files</div>
+    <div class="value">{{ git.dirty_files if git.available else '—' }}</div>
+    <div class="sub">{{ 'working tree is clean' if git.available and git.dirty_files == 0 else 'changes not yet committed' }}</div>
+  </div>
+</div>
+
+<div class="grid k2">
+  <div class="panel">
+    <h2>What this app does</h2>
+    <div class="hint">Three moving parts, all real</div>
+    <table>
+      <tr><td><b>Request metrics</b><div class="sub">Timing hooks record every response, latency and status code in memory.</div></td></tr>
+      <tr><td><b>Repository insight</b><div class="sub">Shells out to git for commits, branches, tags, churn and message quality.</div></td></tr>
+      <tr><td><b>CI pipeline</b><div class="sub">GitHub Actions runs the test suite on every push and gates the deploy job behind it.</div></td></tr>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Try it</h2>
+    <div class="hint">Each of these changes a number on this page</div>
+    <table>
+      <tr><td><code class="inline">git switch -c feat/thing</code></td><td class="num">branch count</td></tr>
+      <tr><td><code class="inline">git commit -m "feat: x"</code></td><td class="num">commits, quality</td></tr>
+      <tr><td><code class="inline">git tag -a v1.0.0 -m "release"</code></td><td class="num">tags</td></tr>
+      <tr><td><code class="inline">curl localhost:5000/</code></td><td class="num">traffic chart</td></tr>
+      <tr><td><code class="inline">curl localhost:5000/nope</code></td><td class="num">error rate</td></tr>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

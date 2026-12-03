@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}SDP Console · Repository{% endblock %}
+{% block body %}
+
+<div class="page-head">
+  <h1>Repository</h1>
+  <p class="lede">Read live from the git history of this working copy. Commit something and reload.</p>
+</div>
+
+{% if not git.available %}
+  <div class="panel"><div class="empty">Not a git repository, or git is unavailable here.</div></div>
+{% else %}
+
+<div class="grid k4">
+  <div class="card">
+    <div class="label">Total commits</div>
+    <div class="value">{{ git.total_commits }}</div>
+    <div class="sub">last 400 scanned</div>
+  </div>
+  <div class="card">
+    <div class="label">Branches</div>
+    <div class="value">{{ git.branch_count }}</div>
+    <div class="sub">on <span class="mono">{{ git.branch }}</span></div>
+  </div>
+  <div class="card">
+    <div class="label">Tags</div>
+    <div class="value">{{ git.tag_count }}</div>
+    <div class="sub">{{ git.tags[0] if git.tags else 'no releases yet' }}</div>
+  </div>
+  <div class="card">
+    <div class="label">Message quality</div>
+    <div class="value">{{ git.convention_pct }}<span class="unit">%</span></div>
+    <div class="sub">follow <span class="mono">type(scope):</span> convention</div>
+    <div class="meter"><i style="width:{{ git.convention_pct }}%"></i></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Commit activity</h2>
+  <div class="hint">Commits per day, last 30 days</div>
+  <div class="chart">
+    {% for d in git.activity %}
+      <div class="bar" data-tip="{{ d.day }} · {{ d.count }} commit(s)">
+        <i class="{{ 'zero' if d.count == 0 }}"
+           style="height:{{ (d.count / peak * 100) if peak else 0 }}%"></i>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="axis"><span>{{ git.activity[0].day }}</span><span>today</span></div>
+</div>
+
+<div class="grid k2">
+  <div class="panel">
+    <h2>Branches</h2>
+    <div class="hint">Current branch highlighted</div>
+    <div class="chips">
+      {% for b in git.branches %}
+        <span class="chip {{ 'on' if b == git.branch }}">{{ b }}</span>
+      {% endfor %}
+    </div>
+    <h2 style="margin-top:22px">Tags</h2>
+    <div class="hint">Newest first</div>
+    <div class="chips">
+      {% for t in git.tags %}<span class="chip tag">{{ t }}</span>
+      {% else %}<span class="dimtxt" style="font-size:12.5px">None yet &mdash; try
+        <code class="inline">git tag -a v1.0.0 -m "First release"</code></span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Contributors</h2>
+    <div class="hint">By commit count</div>
+    <table>
+      <tr><th>Name</th><th class="num">Commits</th><th class="num">Share</th></tr>
+      {% for c in git.contributors %}
+      <tr><td>{{ c.name }}</td><td class="num">{{ c.count }}</td>
+          <td class="num">{{ (c.count / git.total_commits * 100) | round | int }}%</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="grid k2">
+  <div class="panel">
+    <h2>Most-changed files</h2>
+    <div class="hint">Churn across the last 200 commits &mdash; high churn often marks fragile code</div>
+    <table>
+      <tr><th>Path</th><th class="num">Changes</th></tr>
+      {% for f in git.churn %}
+      <tr><td>{{ f.path }}</td><td class="num">{{ f.changes }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Recent commits</h2>
+    <div class="hint">Newest first</div>
+    <table>
+      <tr><th>SHA</th><th>Subject</th><th class="num">When</th></tr>
+      {% for c in git.recent %}
+      <tr><td class="sub">{{ c.short }}</td><td>{{ c.subject }}</td>
+          <td class="num">{{ c.when }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}

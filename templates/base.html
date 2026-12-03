@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SDP Console{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav>
+  <div class="inner">
+    <span class="brand"><span class="dot"></span> SDP Console</span>
+    <div class="links">
+      <a href="/"          class="{{ 'on' if active == 'home' }}">Overview</a>
+      <a href="/git"       class="{{ 'on' if active == 'git' }}">Repository</a>
+      <a href="/metrics"   class="{{ 'on' if active == 'metrics' }}">Live traffic</a>
+      <a href="/health"    class="{{ 'on' if active == 'health' }}">Health</a>
+    </div>
+  </div>
+</nav>
+<div class="wrap">
+  {% block body %}{% endblock %}
+  <footer>{{ footer }}</footer>
+</div>
+{% block script %}{% endblock %}
+</body>
+</html>

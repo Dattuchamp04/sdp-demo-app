@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}SDP Console · Live traffic{% endblock %}
+{% block body %}
+
+<div class="page-head">
+  <h1>Live traffic</h1>
+  <p class="lede">Every request this server handles, measured as it happens. Refreshes every two seconds.</p>
+</div>
+
+<div class="grid k4">
+  <div class="card"><div class="label">Total requests</div>
+    <div class="value" id="total">0</div><div class="sub">since server start</div></div>
+  <div class="card"><div class="label">Avg response</div>
+    <div class="value"><span id="avg">0</span><span class="unit">ms</span></div>
+    <div class="sub">mean across all requests</div></div>
+  <div class="card"><div class="label">p95 latency</div>
+    <div class="value"><span id="p95">0</span><span class="unit">ms</span></div>
+    <div class="sub">95% of requests beat this</div></div>
+  <div class="card"><div class="label">Error rate</div>
+    <div class="value" id="errRate">0<span class="unit">%</span></div>
+    <div class="sub"><span id="errCount">0</span> responses &ge; 400</div></div>
+</div>
+
+<div class="panel">
+  <h2>Traffic</h2>
+  <div class="hint">Requests per 5-second bucket, last two minutes &mdash; red segments are errors</div>
+  <div class="chart" id="chart"></div>
+  <div class="axis"><span>2 min ago</span><span>now</span></div>
+</div>
+
+<div class="grid k2">
+  <div class="panel"><h2>Endpoints</h2>
+    <div class="hint">Busiest routes</div><div id="epWrap"></div></div>
+  <div class="panel"><h2>Live feed</h2>
+    <div class="hint">Last 12 requests, newest first</div><div id="feedWrap"></div></div>
+</div>
+
+{% endblock %}
+{% block script %}
+<script>
+const EMPTY = '<div class="empty">No traffic yet.<br>Open <code>/</code> or <code>/health</code> in another tab, then come back.</div>';
+function pill(c){return `<span class="pill ${c>=500?'s5':c>=400?'s4':'s2'}">${c}</span>`;}
+
+function drawChart(series){
+  const peak = Math.max(1, ...series.map(b=>b.count));
+  document.getElementById('chart').innerHTML = series.map(b=>{
+    const ok=b.count-b.errors, h=c=>(c/peak)*100;
+    return `<div class="bar" data-tip="${b.count} req · ${b.ago}s ago">
+      ${b.errors?`<i class="err" style="height:${h(b.errors)}%"></i>`:''}
+      ${ok?`<i style="height:${h(ok)}%"></i>`:''}
+      ${b.count===0?`<i class="zero" style="height:2px"></i>`:''}</div>`;
+  }).join('');
+}
+function drawEndpoints(rows){
+  const el=document.getElementById('epWrap');
+  if(!rows.length){el.innerHTML=EMPTY;return;}
+  el.innerHTML=`<table><tr><th>Path</th><th class="num">Hits</th><th class="num">Avg</th></tr>
+    ${rows.map(r=>`<tr><td>${r.path}</td><td class="num">${r.count}</td>
+      <td class="num">${r.avg_ms} ms</td></tr>`).join('')}</table>`;
+}
+function drawFeed(rows){
+  const el=document.getElementById('feedWrap');
+  if(!rows.length){el.innerHTML=EMPTY;return;}
+  el.innerHTML=`<table><tr><th>Time</th><th>Path</th><th class="num">Status</th><th class="num">ms</th></tr>
+    ${rows.map(r=>`<tr><td>${r.time}</td><td>${r.path}</td>
+      <td class="num">${pill(r.status)}</td><td class="num">${r.ms}</td></tr>`).join('')}</table>`;
+}
+async function refresh(){
+  try{
+    const d=await (await fetch('/api/metrics')).json();
+    total.textContent=d.total_requests; avg.textContent=d.avg_ms; p95.textContent=d.p95_ms;
+    errRate.innerHTML=d.error_rate+'<span class="unit">%</span>';
+    errCount.textContent=d.error_count;
+    drawChart(d.series); drawEndpoints(d.endpoints); drawFeed(d.recent);
+  }catch(e){}
+}
+refresh(); setInterval(refresh,2000);
+</script>
+{% endblock %}
